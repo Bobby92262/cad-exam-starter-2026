@@ -49,17 +49,22 @@ export class TicketingStack extends cdk.Stack {
     });
 
     // Integration infrastructure
-
+    
     const ticketingTopic = new sns.Topic(this, "TicketingTopic", {
       displayName: "Ticketing topic",
     });
+
+    // DLQ
+    const dlq = new sqs.Queue (this, "DeadLetterQueue", {
+      receiveMessageWaitTime: cdk.Duration.seconds(10),
+    })
 
     const ordersQueue = new sqs.Queue(this, "OrdersQ", {
       receiveMessageWaitTime: cdk.Duration.seconds(10),
     });
 
     // Lambda functions
-
+    // Subscribe to ticketingTopic : write new events to EventsTable
     const lambdaA = new lambdanode.NodejsFunction(this, "lambdaA", {
       runtime: lambda.Runtime.NODEJS_22_X,
       entry: `${__dirname}/../lambdas/lambdaA.ts`,
@@ -72,6 +77,7 @@ export class TicketingStack extends cdk.Stack {
       },
     });
 
+    //Mailer Lambda (will consume MailQueue and send emails vis SES in )
     const lambdaB = new lambdanode.NodejsFunction(this, "lambdaB", {
       runtime: lambda.Runtime.NODEJS_22_X,
       entry: `${__dirname}/../lambdas/lambdaB.ts`,
@@ -83,6 +89,7 @@ export class TicketingStack extends cdk.Stack {
       },
     });
 
+    // Lambda C: Order Processor (will consume OrdersQ and write to OrdersTable
     const lambdaC = new lambdanode.NodejsFunction(this, "lambdaC", {
       runtime: lambda.Runtime.NODEJS_22_X,
       entry: `${__dirname}/../lambdas/lambdaC.ts`,
@@ -93,6 +100,7 @@ export class TicketingStack extends cdk.Stack {
       },
     });
 
+    // Lambda D: Stream/DLQ Processor (will update records via UpdateCommand)
     const lambdaD = new lambdanode.NodejsFunction(this, "lambdaD", {
       runtime: lambda.Runtime.NODEJS_22_X,
       entry: `${__dirname}/../lambdas/lambdaD.ts`,
@@ -107,6 +115,14 @@ export class TicketingStack extends cdk.Stack {
 
     ticketingTopic.addSubscription(
       new subs.LambdaSubscription(lambdaA, {
+        filterPolicy:{
+          venue_type: sns.SubscriptionFilter.stringFilter({
+            allowlist: ["Theatre"]
+          }),
+          event_type: sns.SubscriptionFilter.stringFilter({
+            allowlist: ["Concert"]
+          })
+        }
       })
     );
 

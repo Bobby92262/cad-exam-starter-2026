@@ -117,10 +117,10 @@ export class TicketingStack extends cdk.Stack {
       new subs.LambdaSubscription(lambdaA, {
         filterPolicy:{
           venue_type: sns.SubscriptionFilter.stringFilter({
-            allowlist: ["Theatre"]
+            allowlist: ["Theatre", "Arena", "OpenAir"]
           }),
           event_type: sns.SubscriptionFilter.stringFilter({
-            allowlist: ["Concert"]
+            allowlist: ["Concert", "Comedy","Sport"]
           })
         }
       })

@@ -61,6 +61,10 @@ export class TicketingStack extends cdk.Stack {
 
     const ordersQueue = new sqs.Queue(this, "OrdersQ", {
       receiveMessageWaitTime: cdk.Duration.seconds(10),
+      deadLetterQueue : {
+        maxReceiveCount: 1, //1 attempt
+        queue: dlq,
+      }
     });
 
     // Lambda functions
@@ -111,6 +115,20 @@ export class TicketingStack extends cdk.Stack {
       },
     });
 
+    // Lambda for dlq
+    const failedEventsQ = new lambdanode.NodejsFunction(
+      this,
+      "FailedEventsQ",
+      {
+        
+        runtime: lambda.Runtime.NODEJS_22_X,
+        entry: `${__dirname}/../lambdas/lambdaB.ts`,
+        timeout: cdk.Duration.seconds(15),
+        memorySize: 128,
+      
+      }
+    )
+
     // Subscriptions
 
     ticketingTopic.addSubscription(
@@ -126,9 +144,19 @@ export class TicketingStack extends cdk.Stack {
       })
     );
 
+    //Event source
+    lambdaB.addEventSource(
+      new events.SqsEventSource(ordersQueue, {
+        batchSize: 5,
+        maxBatchingWindow: cdk.Duration.seconds(5),
+        reportBatchItemFailures: true,
+      })
+    );
+
     // Permissions
 
     eventsTable.grantReadWriteData(lambdaA);
+
 
     // Output
 

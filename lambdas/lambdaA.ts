@@ -17,8 +17,9 @@ export const handler: SNSHandler = async (event) => {
     const eventItem: DBEventItem ={
       ...incoming
     };
-
-    // Put Command
+try{
+    if (eventItem.venueType == "Arena" || "Concert" || "Sport") {
+      // Put Command
     // Save new event into DB Table
     ddbDocClient.send(
       new PutCommand({
@@ -26,6 +27,11 @@ export const handler: SNSHandler = async (event) => {
         Item: eventItem
       })
     );
+    }
+  } catch (error){
+      console.log(`Message ${eventItem.id} failed:` , error);
+      bat
+    }
   }
 };
 

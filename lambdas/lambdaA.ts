@@ -30,7 +30,6 @@ try{
     }
   } catch (error){
       console.log(`Message ${eventItem.id} failed:` , error);
-      bat
     }
   }
 };

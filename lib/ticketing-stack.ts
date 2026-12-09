@@ -144,6 +144,14 @@ export class TicketingStack extends cdk.Stack {
       })
     );
 
+    ticketingTopic.addSubscription(
+      new subs.LambdaSubscription(lambdaC, {
+        filterPolicy:{
+          order_id
+        }
+      })
+    );
+
     //Event source
     lambdaB.addEventSource(
       new events.SqsEventSource(ordersQueue, {
@@ -152,6 +160,8 @@ export class TicketingStack extends cdk.Stack {
         reportBatchItemFailures: true,
       })
     );
+
+
 
     // Permissions
 
